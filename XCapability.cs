@@ -29,10 +29,7 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.Twain.Extensions {
 
@@ -48,9 +45,12 @@ namespace Saraff.Twain.Extensions {
         /// <param name="cap">The Capability.</param>
         /// <returns></returns>
         public static XCapability<T> Create(XDs ds,TwCap cap) {
+            if(ds == null) {
+                throw new ArgumentNullException(nameof(ds));
+            }
             return new XCapability<T> {
                 DataSource=ds,
-                Id=cap
+                CapabilityId=cap
             };
         }
 
@@ -59,14 +59,14 @@ namespace Saraff.Twain.Extensions {
         /// </summary>
         /// <param name="value">The value.</param>
         public void Set(T value) {
-            this.Twain32.SetCap(this.Id,value);
+            this.Twain32.SetCap(this.CapabilityId,value);
         }
 
         /// <summary>
         /// Resets current value of capability to a default value.
         /// </summary>
         public void Reset() {
-            this.Twain32.ResetCap(this.Id);
+            this.Twain32.ResetCap(this.CapabilityId);
         }
 
         /// <summary>
@@ -75,10 +75,19 @@ namespace Saraff.Twain.Extensions {
         /// <value>
         /// The capability identifier.
         /// </value>
-        public TwCap Id {
+        public TwCap CapabilityId {
             get;
             private set;
         }
+
+        /// <summary>
+        /// Gets the capability identifier.
+        /// </summary>
+        /// <value>
+        /// The capability identifier.
+        /// </value>
+        [Obsolete("Use CapabilityId instead.")]
+        public TwCap Id => this.CapabilityId;
 
         /// <summary>
         /// Gets the values.
@@ -88,11 +97,13 @@ namespace Saraff.Twain.Extensions {
         /// </value>
         public IEnumerable<XCapabilityValue<T>> Values {
             get {
-                var _values = this.Twain32.GetCap(this.Id).ToEnumeration<T>();
+                var _values = this.Twain32.GetCap(this.CapabilityId).ToEnumeration<T>();
+                if(_values == null) {
+                    yield break;
+                }
                 for(var i = 0; i<_values.Count; i++) {
                     yield return XCapabilityValue<T>.Create(this,(T)_values[i]);
                 }
-                yield break;
             }
         }
 
@@ -104,7 +115,7 @@ namespace Saraff.Twain.Extensions {
         /// </value>
         public TwQC IsSupported {
             get {
-                return this.Twain32.IsCapSupported(this.Id);
+                return this.Twain32.IsCapSupported(this.CapabilityId);
             }
         }
 
@@ -121,7 +132,7 @@ namespace Saraff.Twain.Extensions {
 
         private Twain32 Twain32 {
             get {
-                return this.DataSource.Twain32;
+                return this.DataSource.EnsureOpened();
             }
         }
     }

@@ -29,11 +29,6 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Windows.Media;
 
 namespace Saraff.Twain.Extensions {
 
@@ -53,6 +48,9 @@ namespace Saraff.Twain.Extensions {
         /// <param name="index">The index of a DS.</param>
         /// <returns>Instance of a XDs class.</returns>
         public static XDs Create(XDsm dsm,int index) {
+            if(dsm == null) {
+                throw new ArgumentNullException(nameof(dsm));
+            }
             return new Extensions.XDs {
                 Dsm=dsm,
                 _index=index
@@ -77,12 +75,16 @@ namespace Saraff.Twain.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void NativeTransfer(Action<Twain32.EndXferEventArgs> result,Action<Twain32.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<Twain32.AcquireErrorEventArgs> errorCallback = null) {
-            this.Twain32.Capabilities.XferMech.Set(TwSX.Native);
+            if(result == null) {
+                throw new ArgumentNullException(nameof(result));
+            }
+            var _twain32 = this.EnsureOpened();
+            _twain32.Capabilities.XferMech.Set(TwSX.Native);
             this.Dsm.NativeTransferCallback=result;
             this.Dsm.ImageInfoCallback=imageInfoCallback;
             this.Dsm.AcquireCompletedCallback=completeCallback;
             this.Dsm.AcquireErrorCallback=errorCallback;
-            this.Twain32.Acquire();
+            _twain32.Acquire();
         }
 
         /// <summary>
@@ -94,13 +96,20 @@ namespace Saraff.Twain.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void MemoryTransfer(Action<Twain32.SetupMemXferEventArgs> setupCallback,Action<Twain32.MemXferEventArgs> transferCallback,Action<Twain32.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<Twain32.AcquireErrorEventArgs> errorCallback = null) {
-            this.Twain32.Capabilities.XferMech.Set(TwSX.Memory);
+            if(setupCallback == null) {
+                throw new ArgumentNullException(nameof(setupCallback));
+            }
+            if(transferCallback == null) {
+                throw new ArgumentNullException(nameof(transferCallback));
+            }
+            var _twain32 = this.EnsureOpened();
+            _twain32.Capabilities.XferMech.Set(TwSX.Memory);
             this.Dsm.SetupMemoryTransferCallback=setupCallback;
             this.Dsm.MemoryTransferCallback=transferCallback;
             this.Dsm.ImageInfoCallback=imageInfoCallback;
             this.Dsm.AcquireCompletedCallback=completeCallback;
             this.Dsm.AcquireErrorCallback=errorCallback;
-            this.Twain32.Acquire();
+            _twain32.Acquire();
         }
 
         /// <summary>
@@ -112,13 +121,20 @@ namespace Saraff.Twain.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void MemFileTransfer(Action<Twain32.SetupMemXferEventArgs> setupCallback,Action<Twain32.MemXferEventArgs> transferCallback,Action<Twain32.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<Twain32.AcquireErrorEventArgs> errorCallback = null) {
-            this.Twain32.Capabilities.XferMech.Set(TwSX.MemFile);
+            if(setupCallback == null) {
+                throw new ArgumentNullException(nameof(setupCallback));
+            }
+            if(transferCallback == null) {
+                throw new ArgumentNullException(nameof(transferCallback));
+            }
+            var _twain32 = this.EnsureOpened();
+            _twain32.Capabilities.XferMech.Set(TwSX.MemFile);
             this.Dsm.SetupMemoryTransferCallback=setupCallback;
             this.Dsm.MemoryTransferCallback=transferCallback;
             this.Dsm.ImageInfoCallback=imageInfoCallback;
             this.Dsm.AcquireCompletedCallback=completeCallback;
             this.Dsm.AcquireErrorCallback=errorCallback;
-            this.Twain32.Acquire();
+            _twain32.Acquire();
         }
 
         /// <summary>
@@ -130,13 +146,20 @@ namespace Saraff.Twain.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void FileTransfer(Action<Twain32.SetupFileXferEventArgs> setupCallback,Action<Twain32.FileXferEventArgs> transferCallback,Action<Twain32.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<Twain32.AcquireErrorEventArgs> errorCallback = null) {
-            this.Twain32.Capabilities.XferMech.Set(TwSX.File);
+            if(setupCallback == null) {
+                throw new ArgumentNullException(nameof(setupCallback));
+            }
+            if(transferCallback == null) {
+                throw new ArgumentNullException(nameof(transferCallback));
+            }
+            var _twain32 = this.EnsureOpened();
+            _twain32.Capabilities.XferMech.Set(TwSX.File);
             this.Dsm.SetupFileTransferCallback=setupCallback;
             this.Dsm.FileTransferCallback=transferCallback;
             this.Dsm.ImageInfoCallback=imageInfoCallback;
             this.Dsm.AcquireCompletedCallback=completeCallback;
             this.Dsm.AcquireErrorCallback=errorCallback;
-            this.Twain32.Acquire();
+            _twain32.Acquire();
         }
 
         /// <summary>
@@ -187,21 +210,42 @@ namespace Saraff.Twain.Extensions {
         }
 
         /// <summary>
-        /// Gets instance of the Twain32 class.
+        /// Opens the data source if it is not open yet.
+        /// </summary>
+        /// <exception cref="System.InvalidOperationException">Data Source don't open.</exception>
+        public void Open() {
+            var _twain32 = this.Dsm.Twain32;
+            if(_twain32.SourceIndex!=this._index) {
+                _twain32.CloseDataSource();
+                _twain32.SourceIndex=this._index;
+            }
+            if(!_twain32.OpenDataSource()) {
+                throw new InvalidOperationException("Data Source don't open.");
+            }
+        }
+
+        /// <summary>
+        /// Closes the data source if it is the currently opened one.
+        /// </summary>
+        public void Close() {
+            var _twain32 = this.Dsm.Twain32;
+            if(_twain32.SourceIndex==this._index) {
+                _twain32.CloseDataSource();
+            }
+        }
+
+        /// <summary>
+        /// Gets instance of the Twain32 class without opening the data source.
+        /// Use <see cref="Open"/> to open the data source explicitly.
         /// </summary>
         /// <value>
         /// The Twain32 class.
         /// </value>
-        /// <exception cref="System.InvalidOperationException">DSM don't open.</exception>
-        public Twain32 Twain32 {
-            get {
-                if(this.Dsm.Twain32.SourceIndex!=this._index) {
-                    this.Dsm.Twain32.CloseDataSource();
-                    this.Dsm.Twain32.SourceIndex=this._index;
-                }
-                this.Dsm.Twain32.OpenDataSource();
-                return this.Dsm.Twain32;
-            }
+        public Twain32 Twain32 => this.Dsm.Twain32;
+
+        internal Twain32 EnsureOpened() {
+            this.Open();
+            return this.Dsm.Twain32;
         }
     }
 }

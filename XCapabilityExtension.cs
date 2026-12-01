@@ -29,9 +29,6 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.Twain.Extensions {
 
@@ -45,6 +42,12 @@ namespace Saraff.Twain.Extensions {
         /// <param name="callback">The callback function.</param>
         /// <returns>Instance of a capability.</returns>
         public static XCapability<T> Set<T>(this XCapability<T> capability,Func<XCapability<T>,XCapabilityValue<T>> callback) {
+            if(capability == null) {
+                throw new ArgumentNullException(nameof(capability));
+            }
+            if(callback == null) {
+                throw new ArgumentNullException(nameof(callback));
+            }
             callback(capability)?.Set();
             return capability;
         }
@@ -57,6 +60,12 @@ namespace Saraff.Twain.Extensions {
         /// <param name="callback">The callback function.</param>
         /// <returns>Instance of a capability.</returns>
         public static XCapability<T> Set<T>(this XCapability<T> capability,Func<XCapability<T>,T> callback) {
+            if(capability == null) {
+                throw new ArgumentNullException(nameof(capability));
+            }
+            if(callback == null) {
+                throw new ArgumentNullException(nameof(callback));
+            }
             capability.Set(callback(capability));
             return capability;
         }

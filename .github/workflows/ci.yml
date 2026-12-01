@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build-test-pack:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Saraff.Twain.Extensions.sln
+
+      - name: Build
+        run: dotnet build Saraff.Twain.Extensions.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Saraff.Twain.Extensions.sln -c Release --no-build --verbosity normal
+
+      - name: Pack
+        run: dotnet pack Saraff.Twain.Extensions.csproj -c Release --no-build -o artifacts
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/*.nupkg
+          if-no-files-found: error

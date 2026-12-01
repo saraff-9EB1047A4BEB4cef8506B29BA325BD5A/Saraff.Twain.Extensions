@@ -29,37 +29,67 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Globalization;
 
 namespace Saraff.Twain.Extensions {
 
     internal static class Twain32EnumerationExtension {
 
         internal static Twain32.Enumeration ToEnumeration(this object value) {
-            if(value is Twain32.Range) {
-                return Twain32.Enumeration.FromRange((Twain32.Range)value);
+            if(value == null) {
+                return null;
             }
-            if(value is object[]) {
-                return Twain32.Enumeration.FromArray((object[])value);
+            if(value is Twain32.Enumeration _enumeration) {
+                return _enumeration;
             }
-            if(value is ValueType) {
-                return Twain32.Enumeration.FromOneValue((ValueType)value);
+            if(value is Twain32.Range _range) {
+                return Twain32.Enumeration.FromRange(_range);
             }
-            if(value is string) {
-                return Twain32.Enumeration.CreateEnumeration(new object[] { value },0,0);
+            if(value is object[] _array) {
+                return Twain32.Enumeration.FromArray(_array);
             }
-            return value as Twain32.Enumeration;
+            if(value is string _string) {
+                return Twain32.Enumeration.CreateEnumeration(new object[] { _string },0,0);
+            }
+            if(value is ValueType _valueType) {
+                return Twain32.Enumeration.FromOneValue(_valueType);
+            }
+            return null;
         }
 
         internal static Twain32.Enumeration ToEnumeration<T>(this object value) {
-            Twain32.Enumeration _val = value.ToEnumeration();
-            var _result = new object[_val.Count];
-            for(int i = 0; i<_val.Count; i++) {
-                _result[i]=typeof(T).IsEnum ? (T)_val[i] : Convert.ChangeType(_val[i],typeof(T));
+            var _enumeration = value.ToEnumeration();
+            if(_enumeration == null) {
+                return null;
             }
-            return Twain32.Enumeration.CreateEnumeration(_result,_val.CurrentIndex,_val.DefaultIndex);
+            var _items = new object[_enumeration.Count];
+            for(var i = 0; i<_enumeration.Count; i++) {
+                _items[i]=ConvertValue<T>(_enumeration[i]);
+            }
+            return Twain32.Enumeration.CreateEnumeration(_items,_enumeration.CurrentIndex,_enumeration.DefaultIndex);
+        }
+
+        internal static T ToValue<T>(this object value) => ConvertValue<T>(value);
+
+        private static T ConvertValue<T>(object value) {
+            if(value == null) {
+                throw new InvalidOperationException("The capability value is null.");
+            }
+            var _type = typeof(T);
+            var _targetType = Nullable.GetUnderlyingType(_type) ?? _type;
+            if(_targetType == value.GetType()) {
+                return (T)value;
+            }
+            if(_targetType.IsEnum) {
+                if(value is string _text) {
+                    return (T)Enum.Parse(_targetType,_text,true);
+                }
+                return (T)Enum.ToObject(_targetType,value);
+            }
+            if(_targetType == typeof(string)) {
+                return (T)(object)Convert.ToString(value,CultureInfo.InvariantCulture);
+            }
+            return (T)Convert.ChangeType(value,_targetType,CultureInfo.InvariantCulture);
         }
     }
 }

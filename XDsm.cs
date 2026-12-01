@@ -31,8 +31,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.Twain.Extensions {
 
@@ -42,6 +40,7 @@ namespace Saraff.Twain.Extensions {
     /// <seealso cref="System.ComponentModel.Component" />
     public sealed class XDsm:Component {
         private bool _isOwns=false;
+        private bool _disposed=false;
         private Twain32 _twain32 = null;
 
         private XDsm() {
@@ -55,7 +54,7 @@ namespace Saraff.Twain.Extensions {
         /// <param name="language">The language.</param>
         /// <param name="country">The country.</param>
         /// <returns></returns>
-        public static XDsm Create(bool isTwain2Enable = false,bool isShowUI = true,TwLanguage language = TwLanguage.RUSSIAN,TwCountry country = TwCountry.BELARUS) {
+        public static XDsm Create(bool isTwain2Enable = false,bool isShowUI = true,TwLanguage language = TwLanguage.ENGLISH_USA,TwCountry country = TwCountry.USA) {
             return XDsm.Create(
                 new Twain32 {
                     IsTwain2Enable=isTwain2Enable,
@@ -73,22 +72,48 @@ namespace Saraff.Twain.Extensions {
         /// <param name="isOwns">If set to <c>true</c> is owner of instance of the Twain32 class.</param>
         /// <returns></returns>
         public static XDsm Create(Twain32 twain32,bool isOwns = false) {
-            XDsm _dsm = null;
-            try {
-                return _dsm=new XDsm {
-                    _twain32=twain32,
-                    _isOwns=isOwns
-                };
-            } finally {
-                twain32.EndXfer+=_dsm._EndXfer;
-                twain32.XferDone+=_dsm._XferDone;
-                twain32.SetupMemXferEvent+=_dsm._SetupMemXferEvent;
-                twain32.MemXferEvent+=_dsm._MemXferEvent;
-                twain32.SetupFileXferEvent+=_dsm._SetupFileXferEvent;
-                twain32.FileXferEvent+=_dsm._FileXferEvent;
-                twain32.AcquireCompleted+=_dsm._AcquireCompleted;
-                twain32.AcquireError+=_dsm._AcquireError;
+            if(twain32 == null) {
+                throw new ArgumentNullException(nameof(twain32));
             }
+            var _dsm = new XDsm {
+                _twain32=twain32,
+                _isOwns=isOwns
+            };
+            _dsm.Subscribe();
+            return _dsm;
+        }
+
+        private void Subscribe() {
+            this._twain32.EndXfer+=this._EndXfer;
+            this._twain32.XferDone+=this._XferDone;
+            this._twain32.SetupMemXferEvent+=this._SetupMemXferEvent;
+            this._twain32.MemXferEvent+=this._MemXferEvent;
+            this._twain32.SetupFileXferEvent+=this._SetupFileXferEvent;
+            this._twain32.FileXferEvent+=this._FileXferEvent;
+            this._twain32.AcquireCompleted+=this._AcquireCompleted;
+            this._twain32.AcquireError+=this._AcquireError;
+        }
+
+        private void Unsubscribe() {
+            this._twain32.EndXfer-=this._EndXfer;
+            this._twain32.XferDone-=this._XferDone;
+            this._twain32.SetupMemXferEvent-=this._SetupMemXferEvent;
+            this._twain32.MemXferEvent-=this._MemXferEvent;
+            this._twain32.SetupFileXferEvent-=this._SetupFileXferEvent;
+            this._twain32.FileXferEvent-=this._FileXferEvent;
+            this._twain32.AcquireCompleted-=this._AcquireCompleted;
+            this._twain32.AcquireError-=this._AcquireError;
+        }
+
+        private void ClearCallbacks() {
+            this.NativeTransferCallback=null;
+            this.SetupMemoryTransferCallback=null;
+            this.MemoryTransferCallback=null;
+            this.SetupFileTransferCallback=null;
+            this.FileTransferCallback=null;
+            this.ImageInfoCallback=null;
+            this.AcquireCompletedCallback=null;
+            this.AcquireErrorCallback=null;
         }
 
         #region Events Handlers
@@ -132,17 +157,12 @@ namespace Saraff.Twain.Extensions {
         /// </summary>
         /// <param name="disposing">Значение true позволяет освободить управляемые и неуправляемые ресурсы; значение false позволяет освободить только неуправляемые ресурсы.</param>
         protected override void Dispose(bool disposing) {
-            if(disposing) {
-                this.NativeTransferCallback=null;
-                this.SetupMemoryTransferCallback=null;
-                this.MemoryTransferCallback=null;
-                this.SetupFileTransferCallback=null;
-                this.FileTransferCallback=null;
-                this.ImageInfoCallback=null;
-                this.AcquireCompletedCallback=null;
-                this.AcquireErrorCallback=null;
+            if(disposing && !this._disposed) {
+                this._disposed=true;
+                this.ClearCallbacks();
+                this.Unsubscribe();
                 if(this._isOwns) {
-                    this.Twain32?.Dispose();
+                    this._twain32?.Dispose();
                 }
             }
             base.Dispose(disposing);
@@ -184,6 +204,9 @@ namespace Saraff.Twain.Extensions {
         /// <exception cref="System.InvalidOperationException">DSM don't open.</exception>
         public Twain32 Twain32 {
             get {
+                if(this._disposed) {
+                    throw new ObjectDisposedException(nameof(XDsm));
+                }
                 if(!this._twain32.OpenDSM()) {
                     throw new InvalidOperationException("DSM don't open.");
                 }

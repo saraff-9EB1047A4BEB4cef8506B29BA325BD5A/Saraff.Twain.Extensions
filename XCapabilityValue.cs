@@ -30,8 +30,6 @@
  */
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.Twain.Extensions {
 
@@ -47,6 +45,9 @@ namespace Saraff.Twain.Extensions {
         /// <param name="value">The value.</param>
         /// <returns></returns>
         public static XCapabilityValue<T> Create(XCapability<T> cap,T value) {
+            if(cap == null) {
+                throw new ArgumentNullException(nameof(cap));
+            }
             return new Extensions.XCapabilityValue<T> {
                 Capability=cap,
                 Value=value
@@ -68,7 +69,8 @@ namespace Saraff.Twain.Extensions {
         /// </value>
         public bool IsCurrent {
             get {
-                return this.Value.Equals((T)this.Twain32.GetCurrentCap(this.Capability.Id));
+                var _value = this.Twain32.GetCurrentCap(this.Capability.CapabilityId).ToValue<T>();
+                return EqualityComparer<T>.Default.Equals(this.Value,_value);
             }
         }
 
@@ -80,7 +82,8 @@ namespace Saraff.Twain.Extensions {
         /// </value>
         public bool IsDefault {
             get {
-                return this.Value.Equals((T)this.Twain32.GetDefaultCap(this.Capability.Id));
+                var _value = this.Twain32.GetDefaultCap(this.Capability.CapabilityId).ToValue<T>();
+                return EqualityComparer<T>.Default.Equals(this.Value,_value);
             }
         }
 
@@ -108,7 +111,7 @@ namespace Saraff.Twain.Extensions {
 
         private Twain32 Twain32 {
             get {
-                return this.Capability.DataSource.Twain32;
+                return this.Capability.DataSource.EnsureOpened();
             }
         }
     }
