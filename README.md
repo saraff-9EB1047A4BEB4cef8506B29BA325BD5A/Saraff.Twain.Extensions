@@ -37,8 +37,8 @@ pixelType.Set(TwPixelType.RGB);
 ## Asynchronous acquisition
 
 `XDs.AcquireAsync` uses the asynchronous acquisition API of Saraff.TwainX 1.0.35. It runs on a dedicated STA thread,
-returns all transferred pages as streams, supports cancellation and progress reporting, and uses buffered memory
-transfer internally.
+returns all transferred pages as result-owned `MemoryStream` copies, supports cancellation and progress reporting,
+and uses native transfer internally.
 
 ```csharp
 var options = new TwainXAcquireOptions {
@@ -65,7 +65,7 @@ Notes:
 * The caller owns `TwainXAcquisitionResult` and its streams and must dispose them.
 * The configure callback is invoked on the acquisition thread. Capabilities created inside it are valid only during that callback.
 * The asynchronous session creates its own `TwainX` instance. Do not run it concurrently with the event based transfer methods of the same `XDsm`.
-* Only buffered memory transfer is used by the asynchronous API.
+* The asynchronous API uses native transfer and returns result-owned `MemoryStream` copies.
 
 ## Publishing
 
