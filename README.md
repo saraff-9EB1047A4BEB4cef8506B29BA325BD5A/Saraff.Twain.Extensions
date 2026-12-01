@@ -33,3 +33,36 @@ dotnet pack Saraff.Twain.Extensions.csproj -c Release -o artifacts
 * The default language/country of `XDsm.Create()` is now `ENGLISH_USA`/`USA`.
   Pass explicit values to keep the previous `RUSSIAN`/`BELARUS` behavior.
 * `XCapability<T>.Id` is obsolete; use `XCapability<T>.CapabilityId` instead.
+
+## Publishing
+
+The package is published with [NuGet Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)
+(OIDC, no long-lived API key). Publishing is performed by `.github/workflows/publish.yml`.
+
+1. Create a Trusted Publishing policy at <https://www.nuget.org/account/trustedpublishing>
+   with these values (case-insensitive):
+
+   | Field | Value |
+   | --- | --- |
+   | Repository Owner | `saraff-9EB1047A4BEB4cef8506B29BA325BD5A` |
+   | Repository | `Saraff.Twain.Extensions` |
+   | Workflow File | `publish.yml` |
+   | Environment | `nuget` |
+
+   Choose the account/organization that owns `Saraff.Twain.Extensions` as the policy owner,
+   and scope the policy to the `Saraff.Twain.Extensions` package.
+
+2. In GitHub, create an environment named `nuget`
+   (`Settings → Environments → New environment`) and add a secret named `NUGET_USER`
+   with your **nuget.org profile name** (not the email address). Optionally add required
+   reviewers to that environment to gate releases.
+
+3. Bump `<Version>` in `Saraff.Twain.Extensions.csproj`, then push a matching tag:
+
+   ```
+   git tag v1.0.3
+   git push origin v1.0.3
+   ```
+
+The workflow builds and tests the solution, packs the package, exchanges the GitHub OIDC
+token for a short-lived NuGet API key, and pushes the package to nuget.org.

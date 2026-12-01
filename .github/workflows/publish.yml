@@ -1,0 +1,92 @@
+name: Publish to NuGet
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version (e.g. 1.0.3). Must match <Version> in the project file.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      REF_NAME: ${{ github.ref_name }}
+      INPUT_VERSION: ${{ inputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Determine and validate version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          [xml]$project = Get-Content -LiteralPath 'Saraff.Twain.Extensions.csproj'
+          $projectVersion = @($project.Project.PropertyGroup.Version) | Where-Object { $_ } | Select-Object -First 1
+          if (-not $projectVersion) {
+              throw 'Unable to read <Version> from Saraff.Twain.Extensions.csproj.'
+          }
+
+          if ($env:EVENT_NAME -eq 'push') {
+              $version = $env:REF_NAME -replace '^v', ''
+          }
+          elseif ($env:INPUT_VERSION) {
+              $version = $env:INPUT_VERSION
+          }
+          else {
+              $version = $projectVersion
+          }
+
+          if ($version -ne $projectVersion) {
+              throw "Version '$version' does not match <Version>$projectVersion</Version> in Saraff.Twain.Extensions.csproj."
+          }
+
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "VERSION=$version" -Encoding utf8
+
+      - name: Restore
+        run: dotnet restore Saraff.Twain.Extensions.sln
+
+      - name: Build
+        run: dotnet build Saraff.Twain.Extensions.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Saraff.Twain.Extensions.sln -c Release --no-build --verbosity normal
+
+      - name: Pack
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.VERSION }}
+        run: dotnet pack Saraff.Twain.Extensions.csproj -c Release --no-build -o artifacts "-p:PackageVersion=$env:PACKAGE_VERSION"
+
+      - name: NuGet login (OIDC -> temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source "https://api.nuget.org/v3/index.json" --skip-duplicate
