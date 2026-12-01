@@ -66,3 +66,28 @@ Notes:
 * The configure callback is invoked on the acquisition thread. Capabilities created inside it are valid only during that callback.
 * The asynchronous session creates its own `TwainX` instance. Do not run it concurrently with the event based transfer methods of the same `XDsm`.
 * Only buffered memory transfer is used by the asynchronous API.
+
+## Publishing
+
+The package is published with NuGet Trusted Publishing (OIDC, no long-lived API key) by `.github/workflows/publish.yml`.
+
+Create a Trusted Publishing policy at https://www.nuget.org/account/trustedpublishing with these values (case-insensitive):
+
+| Field | Value |
+| --- | --- |
+| Repository Owner | saraff-9EB1047A4BEB4cef8506B29BA325BD5A |
+| Repository | Saraff.Twain.Extensions |
+| Workflow File | publish.yml |
+| Environment | nuget |
+
+Choose the account or organization that owns `Saraff.TwainX.Extensions` as the policy owner, and scope the policy to the `Saraff.TwainX.Extensions` package.
+
+In GitHub, create an environment named `nuget` (Settings -> Environments -> New environment) and add a secret named `NUGET_USER` with your nuget.org profile name (not the email address). Optionally add required reviewers to that environment to gate releases.
+
+Bump `<Version>` in `Saraff.TwainX.Extensions.csproj`, then push a matching tag:
+
+```
+git tag v1.0.3.616
+git push origin v1.0.3.616
+```
+

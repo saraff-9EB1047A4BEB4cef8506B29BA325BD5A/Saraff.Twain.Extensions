@@ -10,8 +10,8 @@
     <Authors>Copyright © SARAFF 2017</Authors>
     <Copyright>Copyright © SARAFF 2017</Copyright>
     <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.TwainX.Extensions</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.TwainX.Extensions</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.Extensions</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.Extensions</RepositoryUrl>
     <PackageTags>TWAIN TWAIN.NET C# .NET scan LINQ Extensions .NETCore .NETStandard async</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <SignAssembly>true</SignAssembly>
