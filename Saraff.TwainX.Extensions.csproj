@@ -3,16 +3,17 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <Description>Saraff.TwainX.NET Extensions (LINQ to TWAIN).</Description>
-    <Version>1.0.2.616</Version>
-    <AssemblyVersion>1.0.2.616</AssemblyVersion>
-    <FileVersion>1.0.2.616</FileVersion>
+    <Version>1.0.3.616</Version>
+    <AssemblyVersion>1.0.3.616</AssemblyVersion>
+    <FileVersion>1.0.3.616</FileVersion>
     <Company>SARAFF SOFTWARE</Company>
     <Authors>Copyright © SARAFF 2017</Authors>
     <Copyright>Copyright © SARAFF 2017</Copyright>
-    <PackageLicenseUrl>http://www.gnu.org/licenses/lgpl-3.0.txt</PackageLicenseUrl>
-    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.Extensions</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.Extensions</RepositoryUrl>
-    <PackageTags>TWAIN TWAIN.NET C# .NET scan LINQ Extensions .NETCore .NETStandard</PackageTags>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.TwainX.Extensions</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.TwainX.Extensions</RepositoryUrl>
+    <PackageTags>TWAIN TWAIN.NET C# .NET scan LINQ Extensions .NETCore .NETStandard async</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>sign.snk</AssemblyOriginatorKeyFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
@@ -20,17 +21,29 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <EmbeddedResource Remove="tests\**\*" />
+    <None Remove="tests\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="COPYING.LESSER.txt" />
     <None Remove="COPYING.txt" />
+    <None Remove="README.md" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="COPYING.LESSER.txt" />
     <Content Include="COPYING.txt" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Saraff.TwainX.NET" Version="1.0.27.614" />
+    <PackageReference Include="Saraff.TwainX" Version="1.0.35" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Saraff.TwainX.Extensions.Tests" Key="0024000004800000940000000602000000240000525341310004000001000100e9583881815d9a19a3a36fb7bb871f70ac4b2b75dda681e134bef67f88aa7df19bacc095ab8572b12cc4bc43c4d6a8c6d4d9dd736c5bdb4db43cd6b631274639ae03bd16cb03d8c53ef27551097ec3e34fc93c38f6542626e5fcb2651eda418154606d5bd43af41ee487fd9278d16eb3944a3753525873060079fb8a454246ca" />
   </ItemGroup>
 
 </Project>

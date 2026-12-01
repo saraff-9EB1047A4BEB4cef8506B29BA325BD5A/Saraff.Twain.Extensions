@@ -29,10 +29,8 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
-using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Saraff.TwainX.Extensions {
 
@@ -52,6 +50,12 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="index">The index of a DS.</param>
         /// <returns>Instance of a XDs class.</returns>
         public static XDs Create(XDsm dsm,int index) {
+            if(dsm == null) {
+                throw new ArgumentNullException(nameof(dsm));
+            }
+            if(index < 0) {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
             return new Extensions.XDs {
                 Dsm=dsm,
                 _index=index
@@ -76,12 +80,18 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void NativeTransfer(Action<TwainX.EndXferEventArgs> result,Action<TwainX.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<TwainX.AcquireErrorEventArgs> errorCallback = null) {
-            this.TwainX.Capabilities.XferMech.Set(TwSX.Native);
-            this.Dsm.NativeTransferCallback=result;
-            this.Dsm.ImageInfoCallback=imageInfoCallback;
-            this.Dsm.AcquireCompletedCallback=completeCallback;
-            this.Dsm.AcquireErrorCallback=errorCallback;
-            this.TwainX.Acquire();
+            var _transfer = this.Dsm.BeginTransfer();
+            try {
+                _transfer.NativeTransferCallback=result;
+                _transfer.ImageInfoCallback=imageInfoCallback;
+                _transfer.AcquireCompletedCallback=completeCallback;
+                _transfer.AcquireErrorCallback=errorCallback;
+                this.TwainX.Capabilities.XferMech.Set(TwSX.Native);
+                this.TwainX.Acquire();
+            } catch {
+                this.Dsm.EndTransfer(_transfer);
+                throw;
+            }
         }
 
         /// <summary>
@@ -93,13 +103,19 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void MemoryTransfer(Action<TwainX.SetupMemXferEventArgs> setupCallback,Action<TwainX.MemXferEventArgs> transferCallback,Action<TwainX.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<TwainX.AcquireErrorEventArgs> errorCallback = null) {
-            this.TwainX.Capabilities.XferMech.Set(TwSX.Memory);
-            this.Dsm.SetupMemoryTransferCallback=setupCallback;
-            this.Dsm.MemoryTransferCallback=transferCallback;
-            this.Dsm.ImageInfoCallback=imageInfoCallback;
-            this.Dsm.AcquireCompletedCallback=completeCallback;
-            this.Dsm.AcquireErrorCallback=errorCallback;
-            this.TwainX.Acquire();
+            var _transfer = this.Dsm.BeginTransfer();
+            try {
+                _transfer.SetupMemoryTransferCallback=setupCallback;
+                _transfer.MemoryTransferCallback=transferCallback;
+                _transfer.ImageInfoCallback=imageInfoCallback;
+                _transfer.AcquireCompletedCallback=completeCallback;
+                _transfer.AcquireErrorCallback=errorCallback;
+                this.TwainX.Capabilities.XferMech.Set(TwSX.Memory);
+                this.TwainX.Acquire();
+            } catch {
+                this.Dsm.EndTransfer(_transfer);
+                throw;
+            }
         }
 
         /// <summary>
@@ -111,13 +127,19 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void MemFileTransfer(Action<TwainX.SetupMemXferEventArgs> setupCallback,Action<TwainX.MemXferEventArgs> transferCallback,Action<TwainX.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<TwainX.AcquireErrorEventArgs> errorCallback = null) {
-            this.TwainX.Capabilities.XferMech.Set(TwSX.MemFile);
-            this.Dsm.SetupMemoryTransferCallback=setupCallback;
-            this.Dsm.MemoryTransferCallback=transferCallback;
-            this.Dsm.ImageInfoCallback=imageInfoCallback;
-            this.Dsm.AcquireCompletedCallback=completeCallback;
-            this.Dsm.AcquireErrorCallback=errorCallback;
-            this.TwainX.Acquire();
+            var _transfer = this.Dsm.BeginTransfer();
+            try {
+                _transfer.SetupMemoryTransferCallback=setupCallback;
+                _transfer.MemoryTransferCallback=transferCallback;
+                _transfer.ImageInfoCallback=imageInfoCallback;
+                _transfer.AcquireCompletedCallback=completeCallback;
+                _transfer.AcquireErrorCallback=errorCallback;
+                this.TwainX.Capabilities.XferMech.Set(TwSX.MemFile);
+                this.TwainX.Acquire();
+            } catch {
+                this.Dsm.EndTransfer(_transfer);
+                throw;
+            }
         }
 
         /// <summary>
@@ -129,13 +151,41 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="completeCallback">The complete callback.</param>
         /// <param name="errorCallback">The error callback.</param>
         public void FileTransfer(Action<TwainX.SetupFileXferEventArgs> setupCallback,Action<TwainX.FileXferEventArgs> transferCallback,Action<TwainX.XferDoneEventArgs> imageInfoCallback = null,Action completeCallback = null,Action<TwainX.AcquireErrorEventArgs> errorCallback = null) {
-            this.TwainX.Capabilities.XferMech.Set(TwSX.File);
-            this.Dsm.SetupFileTransferCallback=setupCallback;
-            this.Dsm.FileTransferCallback=transferCallback;
-            this.Dsm.ImageInfoCallback=imageInfoCallback;
-            this.Dsm.AcquireCompletedCallback=completeCallback;
-            this.Dsm.AcquireErrorCallback=errorCallback;
-            this.TwainX.Acquire();
+            var _transfer = this.Dsm.BeginTransfer();
+            try {
+                _transfer.SetupFileTransferCallback=setupCallback;
+                _transfer.FileTransferCallback=transferCallback;
+                _transfer.ImageInfoCallback=imageInfoCallback;
+                _transfer.AcquireCompletedCallback=completeCallback;
+                _transfer.AcquireErrorCallback=errorCallback;
+                this.TwainX.Capabilities.XferMech.Set(TwSX.File);
+                this.TwainX.Acquire();
+            } catch {
+                this.Dsm.EndTransfer(_transfer);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Begins acquire image using an asynchronous acquisition session.
+        /// </summary>
+        /// <param name="options">The acquisition options. If <c>null</c>, default options are used.</param>
+        /// <param name="configure">The callback used to configure the Data Source before acquisition.</param>
+        /// <param name="cancellationToken">The token to cancel the acquisition.</param>
+        /// <returns>The acquisition result. The caller owns the result and its streams and must dispose it.</returns>
+        /// <remarks>
+        /// The asynchronous acquisition session uses its own instance of the <see cref="TwainX"/> class
+        /// and supports buffered memory transfer only. Do not run it concurrently with the event based
+        /// transfer methods of the same <see cref="XDsm"/>.
+        /// </remarks>
+        public Task<TwainXAcquisitionResult> AcquireAsync(TwainXAcquireOptions options = null,Action<XCapabilitySession> configure = null,CancellationToken cancellationToken = default(CancellationToken)) {
+            return this.Dsm.AcquireAsync(this._index,options,configure,cancellationToken);
+        }
+
+        internal int Index {
+            get {
+                return this._index;
+            }
         }
 
         /// <summary>
@@ -194,12 +244,13 @@ namespace Saraff.TwainX.Extensions {
         /// <exception cref="System.InvalidOperationException">DSM don't open.</exception>
         public TwainX TwainX {
             get {
-                if(this.Dsm.TwainX.SourceIndex!=this._index) {
-                    this.Dsm.TwainX.CloseDataSource();
-                    this.Dsm.TwainX.SourceIndex=this._index;
+                var _twain = this.Dsm.TwainX;
+                if(_twain.SourceIndex != this._index) {
+                    _twain.CloseDataSource();
+                    _twain.SourceIndex=this._index;
                 }
-                this.Dsm.TwainX.OpenDataSource();
-                return this.Dsm.TwainX;
+                _twain.OpenDataSource();
+                return _twain;
             }
         }
     }

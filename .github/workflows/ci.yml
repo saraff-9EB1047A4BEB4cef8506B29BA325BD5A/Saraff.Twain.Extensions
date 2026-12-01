@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+
+jobs:
+  build-test-pack:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore Saraff.TwainX.Extensions.sln
+
+      - name: Build
+        run: dotnet build Saraff.TwainX.Extensions.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Saraff.TwainX.Extensions.sln -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack Saraff.TwainX.Extensions.csproj -c Release --no-build
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: bin/Release/*.nupkg

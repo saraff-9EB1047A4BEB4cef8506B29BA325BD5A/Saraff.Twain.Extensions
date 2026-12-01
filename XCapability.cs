@@ -29,14 +29,13 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.TwainX.Extensions {
 
     public sealed class XCapability<T> {
+
+        private Func<TwainX> _twainAccessor;
 
         private XCapability() {
         }
@@ -48,9 +47,23 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="cap">The Capability.</param>
         /// <returns></returns>
         public static XCapability<T> Create(XDs ds,TwCap cap) {
+            if(ds == null) {
+                throw new ArgumentNullException(nameof(ds));
+            }
             return new XCapability<T> {
                 DataSource=ds,
-                Id=cap
+                Id=cap,
+                _twainAccessor=() => ds.TwainX
+            };
+        }
+
+        internal static XCapability<T> CreateForSession(Func<TwainX> twainAccessor,TwCap cap) {
+            if(twainAccessor == null) {
+                throw new ArgumentNullException(nameof(twainAccessor));
+            }
+            return new XCapability<T> {
+                Id=cap,
+                _twainAccessor=twainAccessor
             };
         }
 
@@ -112,16 +125,16 @@ namespace Saraff.TwainX.Extensions {
         /// Gets the Data Source.
         /// </summary>
         /// <value>
-        /// The Data Source.
+        /// The Data Source or <c>null</c> if the capability is bound to an asynchronous acquisition session.
         /// </value>
         public XDs DataSource {
             get;
             private set;
         }
 
-        private TwainX TwainX {
+        internal TwainX TwainX {
             get {
-                return this.DataSource.TwainX;
+                return this._twainAccessor();
             }
         }
     }

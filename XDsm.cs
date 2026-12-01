@@ -31,8 +31,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Saraff.TwainX.Extensions {
 
@@ -43,6 +43,11 @@ namespace Saraff.TwainX.Extensions {
     public sealed class XDsm:Component {
         private bool _isOwns=false;
         private TwainX _twainX = null;
+        private XTransferContext _transfer;
+        private readonly SemaphoreSlim _asyncGate = new SemaphoreSlim(1,1);
+        private readonly CancellationTokenSource _asyncCts = new CancellationTokenSource();
+        private volatile bool _disposed;
+        private int _asyncActive;
 
         private XDsm() {
         }
@@ -71,59 +76,127 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="isOwns">If set to <c>true</c> is owner of instance of the TwainX class.</param>
         /// <returns></returns>
         public static XDsm Create(TwainX twainx,bool isOwns = false) {
-            XDsm _dsm = null;
-            try {
-                return _dsm=new XDsm {
-                    _twainX=twainx,
-                    _isOwns=isOwns
-                };
-            } finally {
-                twainx.EndXfer+=_dsm._EndXfer;
-                twainx.XferDone+=_dsm._XferDone;
-                twainx.SetupMemXferEvent+=_dsm._SetupMemXferEvent;
-                twainx.MemXferEvent+=_dsm._MemXferEvent;
-                twainx.SetupFileXferEvent+=_dsm._SetupFileXferEvent;
-                twainx.FileXferEvent+=_dsm._FileXferEvent;
-                twainx.AcquireCompleted+=_dsm._AcquireCompleted;
-                twainx.AcquireError+=_dsm._AcquireError;
+            if(twainx == null) {
+                throw new ArgumentNullException(nameof(twainx));
             }
+            var _dsm = new XDsm {
+                _twainX=twainx,
+                _isOwns=isOwns
+            };
+            _dsm._AttachEvents();
+            return _dsm;
+        }
+
+        private void _AttachEvents() {
+            this._twainX.EndXfer+=this._EndXfer;
+            this._twainX.XferDone+=this._XferDone;
+            this._twainX.SetupMemXferEvent+=this._SetupMemXferEvent;
+            this._twainX.MemXferEvent+=this._MemXferEvent;
+            this._twainX.SetupFileXferEvent+=this._SetupFileXferEvent;
+            this._twainX.FileXferEvent+=this._FileXferEvent;
+            this._twainX.AcquireCompleted+=this._AcquireCompleted;
+            this._twainX.AcquireError+=this._AcquireError;
+        }
+
+        private void _DetachEvents() {
+            if(this._twainX == null) {
+                return;
+            }
+            this._twainX.EndXfer-=this._EndXfer;
+            this._twainX.XferDone-=this._XferDone;
+            this._twainX.SetupMemXferEvent-=this._SetupMemXferEvent;
+            this._twainX.MemXferEvent-=this._MemXferEvent;
+            this._twainX.SetupFileXferEvent-=this._SetupFileXferEvent;
+            this._twainX.FileXferEvent-=this._FileXferEvent;
+            this._twainX.AcquireCompleted-=this._AcquireCompleted;
+            this._twainX.AcquireError-=this._AcquireError;
         }
 
         #region Events Handlers
 
         private void _EndXfer(object sender,TwainX.EndXferEventArgs e) {
-            this.NativeTransferCallback?.Invoke(e);
+            this.CurrentTransfer?.NativeTransferCallback?.Invoke(e);
         }
 
         private void _SetupMemXferEvent(object sender,TwainX.SetupMemXferEventArgs e) {
-            this.SetupMemoryTransferCallback?.Invoke(e);
+            this.CurrentTransfer?.SetupMemoryTransferCallback?.Invoke(e);
         }
 
         private void _MemXferEvent(object sender,TwainX.MemXferEventArgs e) {
-            this.MemoryTransferCallback?.Invoke(e);
+            this.CurrentTransfer?.MemoryTransferCallback?.Invoke(e);
         }
 
         private void _SetupFileXferEvent(object sender,TwainX.SetupFileXferEventArgs e) {
-            this.SetupFileTransferCallback?.Invoke(e);
+            this.CurrentTransfer?.SetupFileTransferCallback?.Invoke(e);
         }
 
         private void _FileXferEvent(object sender,TwainX.FileXferEventArgs e) {
-            this.FileTransferCallback?.Invoke(e);
+            this.CurrentTransfer?.FileTransferCallback?.Invoke(e);
         }
 
         private void _XferDone(object sender,TwainX.XferDoneEventArgs e) {
-            this.ImageInfoCallback?.Invoke(e);
+            this.CurrentTransfer?.ImageInfoCallback?.Invoke(e);
         }
 
         private void _AcquireCompleted(object sender,EventArgs e) {
-            this.AcquireCompletedCallback?.Invoke();
+            var _transfer = this.CurrentTransfer;
+            try {
+                _transfer?.AcquireCompletedCallback?.Invoke();
+            } finally {
+                this.EndTransfer(_transfer);
+            }
         }
 
         private void _AcquireError(object sender,TwainX.AcquireErrorEventArgs e) {
-            this.AcquireErrorCallback?.Invoke(e);
+            var _transfer = this.CurrentTransfer;
+            try {
+                _transfer?.AcquireErrorCallback?.Invoke(e);
+            } finally {
+                this.EndTransfer(_transfer);
+            }
         }
 
         #endregion
+
+        #region Transfer Context
+
+        internal XTransferContext BeginTransfer() {
+            if(Volatile.Read(ref this._asyncActive) != 0) {
+                throw new InvalidOperationException("An asynchronous acquisition is already running on this DSM.");
+            }
+            var _transfer = new XTransferContext();
+            if(Interlocked.CompareExchange(ref this._transfer,_transfer,null) != null) {
+                throw new InvalidOperationException("An acquisition is already running on this DSM.");
+            }
+            return _transfer;
+        }
+
+        internal void EndTransfer(XTransferContext transfer) {
+            if(transfer == null) {
+                return;
+            }
+            transfer.Clear();
+            Interlocked.CompareExchange(ref this._transfer,null,transfer);
+        }
+
+        private XTransferContext CurrentTransfer {
+            get {
+                return Volatile.Read(ref this._transfer);
+            }
+        }
+
+        #endregion
+
+        private void DisposeAsyncSession() {
+            if(this._disposed) {
+                return;
+            }
+            this._disposed=true;
+            try {
+                this._asyncCts.Cancel();
+            } catch(ObjectDisposedException) {
+            }
+        }
 
         /// <summary>
         /// Releases the unmanaged resources used by the <see cref="T:System.ComponentModel.Component" /> and optionally releases the managed resources.
@@ -131,26 +204,59 @@ namespace Saraff.TwainX.Extensions {
         /// <param name="disposing">Значение true позволяет освободить управляемые и неуправляемые ресурсы; значение false позволяет освободить только неуправляемые ресурсы.</param>
         protected override void Dispose(bool disposing) {
             if(disposing) {
-                this.NativeTransferCallback=null;
-                this.SetupMemoryTransferCallback=null;
-                this.MemoryTransferCallback=null;
-                this.SetupFileTransferCallback=null;
-                this.FileTransferCallback=null;
-                this.ImageInfoCallback=null;
-                this.AcquireCompletedCallback=null;
-                this.AcquireErrorCallback=null;
+                this._DetachEvents();
+                this.EndTransfer(this.CurrentTransfer);
+                this.DisposeAsyncSession();
                 if(this._isOwns) {
-                    this.TwainX?.Dispose();
+                    if(this._twainX != null) {
+                        try {
+                            this._twainX.CloseDSM();
+                        } catch(Exception) {
+                        }
+                        this._twainX.Dispose();
+                    }
                 }
             }
             base.Dispose(disposing);
+        }
+
+        internal async Task<TwainXAcquisitionResult> AcquireAsync(int index,TwainXAcquireOptions options,Action<XCapabilitySession> configure,CancellationToken cancellationToken) {
+            if(this._disposed) {
+                throw new ObjectDisposedException(nameof(XDsm));
+            }
+            using(var _linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken,this._asyncCts.Token)) {
+                await this._asyncGate.WaitAsync(_linked.Token).ConfigureAwait(false);
+                try {
+                    if(this.CurrentTransfer != null) {
+                        throw new InvalidOperationException("An acquisition is already running on this DSM.");
+                    }
+                    Interlocked.Exchange(ref this._asyncActive,1);
+                    TwainXAcquisitionSession _session = null;
+                    try {
+                        _session=new TwainXAcquisitionSession(options ?? new TwainXAcquireOptions { ShowUI=this._twainX.ShowUI });
+                        return await _session.AcquireAsync(_twain => {
+                            if(_twain.SourceIndex != index) {
+                                _twain.CloseDataSource();
+                                _twain.SourceIndex=index;
+                                _twain.OpenDataSource();
+                            }
+                            configure?.Invoke(new XCapabilitySession(_twain));
+                        },_linked.Token).ConfigureAwait(false);
+                    } finally {
+                        _session?.Dispose();
+                        Interlocked.Exchange(ref this._asyncActive,0);
+                    }
+                } finally {
+                    this._asyncGate.Release();
+                }
+            }
         }
 
         /// <summary>
         /// Gets the Data Sources.
         /// </summary>
         /// <value>
-        /// The Sata Sources.
+        /// The Data Sources.
         /// </value>
         public IEnumerable<XDs> DataSources {
             get {
@@ -170,6 +276,9 @@ namespace Saraff.TwainX.Extensions {
         /// <exception cref="System.InvalidOperationException">DSM don't open.</exception>
         public TwainX TwainX {
             get {
+                if(this._disposed) {
+                    throw new ObjectDisposedException(nameof(XDsm));
+                }
                 if(!this._twainX.OpenDSM()) {
                     throw new InvalidOperationException("DSM don't open.");
                 }
@@ -177,48 +286,5 @@ namespace Saraff.TwainX.Extensions {
             }
         }
 
-        #region Callback Handlers
-
-        internal Action<TwainX.EndXferEventArgs> NativeTransferCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.SetupMemXferEventArgs> SetupMemoryTransferCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.MemXferEventArgs> MemoryTransferCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.SetupFileXferEventArgs> SetupFileTransferCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.FileXferEventArgs> FileTransferCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.XferDoneEventArgs> ImageInfoCallback {
-            get;
-            set;
-        }
-
-        internal Action AcquireCompletedCallback {
-            get;
-            set;
-        }
-
-        internal Action<TwainX.AcquireErrorEventArgs> AcquireErrorCallback {
-            get;
-            set;
-        }
-
-        #endregion
     }
 }

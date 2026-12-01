@@ -29,9 +29,6 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.TwainX.Extensions {
 
@@ -68,7 +65,7 @@ namespace Saraff.TwainX.Extensions {
         /// </value>
         public bool IsCurrent {
             get {
-                return this.Value.Equals((T)this.TwainX.GetCurrentCap(this.Capability.Id));
+                return object.Equals(this.Value,ValueConverter.ConvertTo<T>(this.TwainX.GetCurrentCap(this.Capability.Id)));
             }
         }
 
@@ -80,7 +77,7 @@ namespace Saraff.TwainX.Extensions {
         /// </value>
         public bool IsDefault {
             get {
-                return this.Value.Equals((T)this.TwainX.GetDefaultCap(this.Capability.Id));
+                return object.Equals(this.Value,ValueConverter.ConvertTo<T>(this.TwainX.GetDefaultCap(this.Capability.Id)));
             }
         }
 
@@ -108,7 +105,7 @@ namespace Saraff.TwainX.Extensions {
 
         private TwainX TwainX {
             get {
-                return this.Capability.DataSource.TwainX;
+                return this.Capability.TwainX;
             }
         }
     }

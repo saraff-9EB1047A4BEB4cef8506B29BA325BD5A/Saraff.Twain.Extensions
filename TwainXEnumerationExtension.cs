@@ -29,35 +29,40 @@
  * PLEASE SEND EMAIL TO:  twain@saraff.ru.
  */
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace Saraff.TwainX.Extensions {
 
     internal static class TwainXEnumerationExtension {
 
         internal static TwainX.Enumeration ToEnumeration(this object value) {
-            if(value is TwainX.Range) {
-                return TwainX.Enumeration.FromRange((TwainX.Range)value);
+            if(value == null) {
+                throw new ArgumentNullException(nameof(value));
             }
-            if(value is object[]) {
-                return TwainX.Enumeration.FromArray((object[])value);
+            if(value is TwainX.Enumeration _enumeration) {
+                return _enumeration;
             }
-            if(value is ValueType) {
-                return TwainX.Enumeration.FromOneValue((ValueType)value);
+            if(value is TwainX.Range _range) {
+                return TwainX.Enumeration.FromRange(_range);
+            }
+            if(value is Array _array) {
+                var _values = new object[_array.Length];
+                Array.Copy(_array,_values,_array.Length);
+                return TwainX.Enumeration.FromArray(_values);
             }
             if(value is string) {
                 return TwainX.Enumeration.CreateEnumeration(new object[] { value },0,0);
             }
-            return value as TwainX.Enumeration;
+            if(value is ValueType) {
+                return TwainX.Enumeration.FromOneValue((ValueType)value);
+            }
+            throw new InvalidCastException($"Cannot convert a value of type {value.GetType().FullName} to {typeof(TwainX.Enumeration).FullName}.");
         }
 
         internal static TwainX.Enumeration ToEnumeration<T>(this object value) {
             TwainX.Enumeration _val = value.ToEnumeration();
             var _result = new object[_val.Count];
             for(int i = 0; i<_val.Count; i++) {
-                _result[i]=typeof(T).IsEnum ? (T)_val[i] : Convert.ChangeType(_val[i],typeof(T));
+                _result[i]=ValueConverter.ConvertTo<T>(_val[i]);
             }
             return TwainX.Enumeration.CreateEnumeration(_result,_val.CurrentIndex,_val.DefaultIndex);
         }
